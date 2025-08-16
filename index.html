@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>When does this shape become a circle?</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111111;
+      --accent: #111111;
+      --muted: #666666;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, sans-serif; color: var(--fg); background: var(--bg); }
+
+    .wrap {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+    }
+
+    h1 { font-size: clamp(18px, 3vw, 24px); font-weight: 600; margin: 0; text-align: center; }
+    .canvas-box { width: min(80vmin, 640px); aspect-ratio: 1/1; border: 0; display: grid; place-items: center; }
+
+    svg { width: 100%; height: 100%; display: block; }
+    polygon { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+    button { padding: 10px 14px; border: 1px solid var(--fg); background: #fff; color: var(--fg); border-radius: 8px; cursor: pointer; font-size: 14px; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .meta { font-size: 22px; font-weight: bold; color: var(--fg); text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>When does this shape become a circle?</h1>
+
+    <div class="canvas-box" aria-live="polite">
+      <svg id="stage" viewBox="0 0 100 100" role="img" aria-label="Regular polygon that changes number of sides">
+        <polygon id="poly" points="" />
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button id="removeBtn" type="button">remove side</button>
+      <button id="addBtn" type="button">add side</button>
+      <button id="circleBtn" type="button">it's a circle</button>
+    </div>
+
+    <div class="meta" id="status" hidden></div>
+  </main>
+
+  <script>
+    const MIN_SIDES = 3;
+    const START_SIDES = 5;
+    const MAX_SIDES = 720;
+
+    let sides = START_SIDES;
+
+    const polyEl = document.getElementById('poly');
+    const statusEl = document.getElementById('status');
+    const addBtn = document.getElementById('addBtn');
+    const removeBtn = document.getElementById('removeBtn');
+    const circleBtn = document.getElementById('circleBtn');
+
+    function polygonPoints(n, radius = 45, cx = 50, cy = 50) {
+      const pts = [];
+      const rotation = (n % 2 === 0) ? Math.PI / n : -Math.PI / 2;
+      for (let i = 0; i < n; i++) {
+        const angle = rotation + (i * 2 * Math.PI / n);
+        const x = cx + radius * Math.cos(angle);
+        const y = cy + radius * Math.sin(angle);
+        pts.push(`${x.toFixed(3)},${y.toFixed(3)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function render() {
+      polyEl.setAttribute('points', polygonPoints(sides));
+      removeBtn.disabled = (sides <= MIN_SIDES);
+      addBtn.disabled = (sides >= MAX_SIDES);
+    }
+
+    addBtn.addEventListener('click', () => { if (sides < MAX_SIDES) { sides++; render(); }});
+    removeBtn.addEventListener('click', () => { if (sides > MIN_SIDES) { sides--; render(); }});
+    circleBtn.addEventListener('click', () => {
+      statusEl.hidden = false;
+      statusEl.textContent = `You called it a circle at ${sides} sides.`;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { if (sides < MAX_SIDES) { sides++; render(); } }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { if (sides > MIN_SIDES) { sides--; render(); } }
+      if (e.key === 'Enter') { circleBtn.click(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
